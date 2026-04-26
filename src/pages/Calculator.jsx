@@ -1,3 +1,4 @@
+// Calculator.jsx
 import React, { useState } from "react";
 import axios from "axios";
 import "./Calculator.css";
@@ -8,7 +9,6 @@ const Calculator = () => {
   const [billAmount, setBillAmount] = useState('');
   const [roofSize, setRoofSize] = useState('');
   const [roofType, setRoofType] = useState('');
-
   const [results, setResults] = useState({
     systemSize: '--',
     roi: '--',
@@ -16,10 +16,9 @@ const Calculator = () => {
     saving: '--',
     investment: '--',
   });
-
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
-  const [loading, setLoading] = useState(false); // ← spinner state
+  const [loading, setLoading] = useState(false);
 
   const clearInputs = () => {
     setUnitsUsed('');
@@ -40,7 +39,8 @@ const Calculator = () => {
   const calculateSolar = async () => {
     setError('');
     setSuccessMsg('');
-    setLoading(true); // start spinner
+    setLoading(true);
+
     const u = parseFloat(unitsUsed);
     const b = parseFloat(billAmount);
     const r = parseFloat(roofSize);
@@ -51,9 +51,7 @@ const Calculator = () => {
       return;
     }
 
-    const COST_PER_KW_FLAT = 60000;
-    const COST_PER_KW_PITCHED = 60000;
-    const COST_PER_KW_TERRACE = 60000;
+    const COST_PER_KW = 60000;
     const PANEL_WATTAGE = 550;
     const PANEL_SIZE_SQFT = 28;
 
@@ -68,11 +66,7 @@ const Calculator = () => {
       return;
     }
 
-    let costPerkW = COST_PER_KW_FLAT;
-    if (roofType === "pitched") costPerkW = COST_PER_KW_PITCHED;
-    else if (roofType === "terrace") costPerkW = COST_PER_KW_TERRACE;
-
-    const systemAmount = systemSize_kW * costPerkW;
+    const systemAmount = systemSize_kW * COST_PER_KW;
     const roiYears = (systemAmount / (b * 12)).toFixed(1);
     const annualSaving = Math.round(b * 12);
 
@@ -87,37 +81,27 @@ const Calculator = () => {
     setResults(resultData);
 
     try {
+      const response = await axios.post("http://localhost:5000/calculator", {
+        unitsUsed: u,
+        billAmount: b,
+        roofSize: r,
+        roofType,
+        ...resultData
+      });
 
-  const data = {
-    unitsUsed: u,
-    billAmount: b,
-    roofSize: r,
-    roofType,
-    ...resultData
-  };
+      if (response.data.message) setSuccessMsg(response.data.message);
 
-  const response = await axios.post(
-  "https://national-solar-system.onrender.com/calculator",
-  data
-);
+    } catch (err) {
+      console.error("Backend error:", err);
+      setError("Server not responding. Please try again.");
+    }
 
-  if (response.data.message) {
-    setSuccessMsg(response.data.message);
-  }
-
-} catch (err) {
-  console.error(err);
-  setError("Failed to send data to the server.");
-}
-    setLoading(false); // stop spinner
+    setLoading(false);
   };
 
   return (
     <div className="home-page">
-      <section
-        className="hero-section"
-        style={{ backgroundImage: `url(${solarHouse})` }}
-      >
+      <section className="hero-section" style={{ backgroundImage: `url(${solarHouse})` }}>
         <div className="hero-overlay"></div>
         <div className="hero-content">
           <h1>Power Your Future with Solar Energy</h1>
@@ -148,8 +132,8 @@ const Calculator = () => {
               </div>
             </div>
 
-            {error && <p style={{ color: "red", marginTop: "1rem", fontWeight: "600" }}>{error}</p>}
-            {successMsg && <p style={{ color: "green", marginTop: "1rem", fontWeight: "600" }}>{successMsg}</p>}
+            {error && <p className="error-msg">{error}</p>}
+            {successMsg && <p className="success-msg">{successMsg}</p>}
           </div>
 
           <div className="calculator-right">
